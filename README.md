@@ -16,8 +16,8 @@ properties still control storage settings.
 
 Use a FreeBSD release receiving security updates and a compatible jail
 userland. See [known limitations](doc/source/known-issues.rst) for command
-restrictions and storage behavior. See the [2.3.0 release notes](CHANGELOG.rst)
-for compatibility and recovery changes since 2.2.0.
+restrictions and storage behavior. See the [release notes](CHANGELOG.rst)
+for compatibility, recovery and release changes since 2.2.0.
 
 ## Requirements and installation
 

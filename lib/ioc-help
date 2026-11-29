@@ -266,8 +266,9 @@ SUBCOMMANDS
     This patches an existing prepared release without re-extracting archives.
     Processing an existing release requires every iocell jail on the host to
     be stopped, including thick jails and jails using other releases or pools.
-    Local distribution fetches skip network patching. New basejails use the
-    resulting shared files.
+    Local distribution fetches skip network patching. Chrooted freebsd-update
+    automatically prepares and cleans up host-derived custom kern.bootfile
+    directories when needed. New basejails use the resulting shared files.
     Fetch, extraction, patching and etcupdate failures return nonzero. Partial
     datasets/downloads are retained, never recursively erased on failure.
     An incomplete retained release is refused on retry. Inspect and back up its
@@ -349,15 +350,15 @@ SUBCOMMANDS
 
   pkg UUID|TAG pkg_command [arg ...]
 
-    Run pkg for an already running jail selected by tag or full UUID. A quoted
-    multi-word argument can currently be split; avoid such wrapper forms or
-    use an explicitly controlled command inside the running jail.
+    Run pkg for an already running jail selected by tag or full UUID. Quoted
+    multi-word arguments, including pkg query format strings, retain their
+    argument boundaries and exit status.
 
   limits [UUID|TAG]
 
     Display active resource limits for a jail or all jails. With no UUID
-    supplied display all limits active for all jails. An empty result can
-    currently return a nonzero status; inspect actual kernel rules.
+    supplied display all limits active for all jails. Empty successful RCTL
+    queries return zero; kernel query errors return nonzero.
 
   list [-t|-r|-s FIELD]
 
@@ -527,7 +528,8 @@ SUBCOMMANDS
 
     Start jail identified by UUID or TAG. If the -f switch is supplied, it will
     force start a template for editing. This flag does not apply to normal
-    jails.
+    jails. Startup failures after kernel jail creation remove the kernel jail
+    before unmounting base directories.
 
   stop UUID|TAG|ALL [UUID|TAG|ALL ...]
 
@@ -564,9 +566,12 @@ SUBCOMMANDS
 
     Fetch the target release and stop the jail first. Ordinary basejail upgrades
     require complete release sources and no preexisting mounts below the jail
-    root. Template-based basejails must use a target-release template instead;
-    their in-place upgrade is refused. Build, merge and unresolved-conflict
-    failures return nonzero and restore the old config/root where possible.
+    root. Older basejails missing /var/db/etcupdate/current seed their baseline
+    from the prior release's etcupdate archive after snapshotting when
+    available. Template-based basejails must use a target-release template
+    instead; their in-place upgrade is refused. Build, merge and
+    unresolved-conflict failures return nonzero and restore the old config/root
+    where possible.
     The /etc backup, root snapshot and single config.old backup are retained;
     inspect them before removing stale upgrade recovery points and retrying.
     An incomplete backout is reported without deleting those recovery points.

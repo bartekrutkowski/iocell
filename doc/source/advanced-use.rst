@@ -107,10 +107,13 @@ Fetch the target release, stop the jail, and run:
 
 ``iocell upgrade UUID|TAG release=15.1-RELEASE``
 
-This selects the new shared base and merges ``/etc`` using etcupdate. Inspect
-merge output and test the jail before returning it to service. There is no
-application-level zero-downtime guarantee. Independent full-userland upgrades
-may require interactive confirmations and several installation passes.
+This selects the new shared base and merges ``/etc`` using etcupdate. Older
+basejails missing ``/var/db/etcupdate/current`` automatically seed their
+baseline from the prior release's ``etcupdate`` archive after snapshotting when
+that archive is available. Inspect merge output and test the jail before
+returning it to service. There is no application-level zero-downtime guarantee.
+Independent full-userland upgrades may require interactive confirmations and
+several installation passes.
 
 Setting ``release=15.1-RELEASE`` alone changes the selected base on the next
 start, but does not merge ``/etc``. It is not equivalent to completing an

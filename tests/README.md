@@ -96,8 +96,10 @@ aliases, data, configs and GUIDs. Internal dependent clones are removed with
 the jail tree; outside clones refuse deletion. Query/stop/destroy failures
 preserve aliases and managed snapshots, with no pre-stop snapshot pruning.
 
-`fetch-failures.sh` checks fetch/extraction/patch/baseline errors, mounted-path
-validation and resolver-link preservation. Authorized `fetch-zfs.sh` additionally
+`fetch-failures.sh` and `custom-kernel.sh` check fetch/extraction/patch/baseline
+errors, custom `kern.bootfile` directory/filename handling across `fetch`,
+`update` and thick-jail `upgrade`, mounted-path validation and resolver-link
+preservation. Authorized `fetch-zfs.sh` additionally
 requires `IOC_TEST_RELEASE` and `IOC_TEST_DIST` pointing at trusted complete
 `base.txz`, `lib32.txz` and `src.txz` files. It retains an isolated dataset prefix
 inside the marked scratch pool (no active-pool change), verifies real prepared

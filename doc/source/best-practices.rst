@@ -41,8 +41,8 @@ Resource limits and templates
 -----------------------------
 
 Enable RACCT at boot before using RCTL limits. Begin with observation/logging
-and enforce limits only after measuring the workload. Empty limit queries and
-``uncap`` have known exit-status quirks; inspect actual kernel rules.
+and enforce limits only after measuring the workload. Empty ``limits`` queries
+and ``uncap`` return zero; inspect actual kernel rules to verify enforcement.
 
 Templates are useful for repeatable deployment. Stop a template and convert it
 back with ``istemplate=no`` for normal start/console maintenance; see
