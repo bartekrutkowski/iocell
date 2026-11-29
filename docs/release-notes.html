@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Basic usage" href="basic-use.html"><link rel="prev" title="iocell - A FreeBSD jail manager" href="index.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Changelog - iocell 2.3.0 documentation</title>
+        <title>Changelog - iocell 2.3.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -166,7 +166,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="index.html"><div class="brand">iocell 2.3.0 documentation</div></a>
+      <a href="index.html"><div class="brand">iocell 2.3.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -187,7 +187,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
   
-  <span class="sidebar-brand-text">iocell 2.3.0 documentation</span>
+  <span class="sidebar-brand-text">iocell 2.3.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -248,7 +248,26 @@
           <section id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
 <section id="id1">
-<h2>2.3.0 (2026-11-03)<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2>2.3.1 (2026-11-29)<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Chrooted <code class="docutils literal notranslate"><span class="pre">freebsd-update</span></code> calls in <code class="docutils literal notranslate"><span class="pre">fetch</span></code>, <code class="docutils literal notranslate"><span class="pre">update</span></code> and thick-jail
+<code class="docutils literal notranslate"><span class="pre">upgrade</span></code> now prepare and clean up host-derived <code class="docutils literal notranslate"><span class="pre">kern.bootfile</span></code> kernel
+directories (including custom kernel directories and non-default kernel
+filenames), preventing <code class="docutils literal notranslate"><span class="pre">Cannot</span> <span class="pre">identify</span> <span class="pre">running</span> <span class="pre">kernel</span></code> failures (#14).</p></li>
+<li><p>Basejail <code class="docutils literal notranslate"><span class="pre">upgrade</span></code> now seeds a missing <code class="docutils literal notranslate"><span class="pre">/var/db/etcupdate/current</span></code>
+baseline from the prior release’s <code class="docutils literal notranslate"><span class="pre">etcupdate</span></code> archive after snapshotting,
+allowing older basejails to complete <code class="docutils literal notranslate"><span class="pre">/etc</span></code> merges cleanly across major
+releases (#53).</p></li>
+<li><p>Fixed <code class="docutils literal notranslate"><span class="pre">__check_basejail</span></code> to mount basejail directories before extracting an
+<code class="docutils literal notranslate"><span class="pre">etcupdate</span></code> archive.</p></li>
+<li><p>Startup failures after kernel jail creation (VNET networking, <code class="docutils literal notranslate"><span class="pre">cpuset</span></code>
+affinity, resource limits and <code class="docutils literal notranslate"><span class="pre">exec_start</span></code>) now remove the kernel jail
+before unmounting base directories, avoiding stranded jails with unmounted
+binaries (#53).</p></li>
+</ul>
+</section>
+<section id="id2">
+<h2>2.3.0 (2026-11-03)<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>This release changes failure handling and destructive-operation safeguards.
 Review automation and recovery procedures before upgrading from 2.2.0. Existing
 jails are not automatically migrated to newly saved creation defaults.</p>
@@ -412,7 +431,8 @@ including literal altroot paths, without a global <code class="docutils literal 
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Changelog</a><ul>
-<li><a class="reference internal" href="#id1">2.3.0 (2026-11-03)</a><ul>
+<li><a class="reference internal" href="#id1">2.3.1 (2026-11-29)</a></li>
+<li><a class="reference internal" href="#id2">2.3.0 (2026-11-03)</a><ul>
 <li><a class="reference internal" href="#commands-and-compatibility">Commands and compatibility</a></li>
 <li><a class="reference internal" href="#releases-and-upgrades">Releases and upgrades</a></li>
 <li><a class="reference internal" href="#storage-configuration-and-startup">Storage, configuration and startup</a></li>
@@ -429,7 +449,7 @@ including literal altroot paths, without a global <code class="docutils literal 
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=c3c8ae58"></script>
+</div><script src="_static/documentation_options.js?v=67b02a41"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
