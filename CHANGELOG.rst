@@ -1,6 +1,24 @@
 Changelog
 =========
 
+2.3.1 (2026-11-29)
+------------------
+
+* Chrooted ``freebsd-update`` calls in ``fetch``, ``update`` and thick-jail
+  ``upgrade`` now prepare and clean up host-derived ``kern.bootfile`` kernel
+  directories (including custom kernel directories and non-default kernel
+  filenames), preventing ``Cannot identify running kernel`` failures (#14).
+* Basejail ``upgrade`` now seeds a missing ``/var/db/etcupdate/current``
+  baseline from the prior release's ``etcupdate`` archive after snapshotting,
+  allowing older basejails to complete ``/etc`` merges cleanly across major
+  releases (#53).
+* Fixed ``__check_basejail`` to mount basejail directories before extracting an
+  ``etcupdate`` archive.
+* Startup failures after kernel jail creation (VNET networking, ``cpuset``
+  affinity, resource limits and ``exec_start``) now remove the kernel jail
+  before unmounting base directories, avoiding stranded jails with unmounted
+  binaries (#53).
+
 2.3.0 (2026-11-03)
 ------------------
 
