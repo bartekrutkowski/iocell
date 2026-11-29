@@ -42,7 +42,7 @@ fetch () {
 }
 tar () {
     echo tar >> "$state/actions"
-    mkdir -p "$root/etc" "$root/dev" "$root/usr/src"
+    mkdir -p "$root/etc" "$root/dev" "$root/usr/src" "$root/boot/kernel"
     echo source > "$root/usr/src/Makefile"
     : > "$root/etc/freebsd-update.conf"
     ln -s "$state/host-canary" "$root/etc/resolv.conf"
@@ -51,6 +51,17 @@ tar () {
 }
 chflags () { :; }
 jls () { :; }
+sysctl () {
+    case "$mode:$1:$2" in
+        custom-kernel-dir:-n:kern.bootfile|custom-kernel-fail:-n:kern.bootfile)
+            echo /boot/customkernel/kernel ;;
+        custom-kernel-name:-n:kern.bootfile)
+            echo /boot/kernel/MYKERNEL ;;
+        *:-n:kern.bootfile)
+            echo /boot/kernel/kernel ;;
+        *) return 1 ;;
+    esac
+}
 mount () {
     if [ "${1:-}" = -p ]; then
         [ ! -f "$state/mounted" ] || printf 'devfs %s/dev devfs rw 0 0\n' "$root"
@@ -62,14 +73,24 @@ umount () { [ "$mode" != cleanup ] || return 47; rm -f "$state/mounted"; }
 chroot () {
     echo "$*" >> "$state/actions"
     case "$*" in
-        *freebsd-update*) case "$mode" in patch|existing) return 45 ;; esac ;;
+        *freebsd-update*)
+            case "$mode" in
+                custom-kernel-dir)
+                    [ -d "$1/boot/customkernel" ] || return 88 ;;
+                custom-kernel-name)
+                    [ -d "$1/boot/kernel/MYKERNEL" ] || return 89 ;;
+                custom-kernel-fail)
+                    [ -d "$1/boot/customkernel" ] || return 88
+                    return 45 ;;
+                patch|existing) return 45 ;;
+            esac ;;
         *'etcupdate build'*)
             [ "$mode" != baseline ] || return 46
             [ "$mode" != interrupted ] || sh -c 'kill -TERM "$PPID"' ;;
     esac
 }
 failed=0
-for mode in create download extract patch baseline cleanup existing interactive download-mount unmounted interrupted files-glob success; do
+for mode in create download extract patch baseline cleanup existing interactive download-mount unmounted interrupted files-glob custom-kernel-dir custom-kernel-name custom-kernel-fail success; do
     state="$workdir/$mode"; iocroot="$state/iocell"
     root="$iocroot/releases/15.1-RELEASE/root"
     download="$iocroot/download/15.1-RELEASE"
@@ -84,10 +105,10 @@ for mode in create download extract patch baseline cleanup existing interactive 
     if [ "$mode" = files-glob ]; then
         ftpfiles='*.txz'; echo unrelated > "$state/unrelated.txz"
     fi
-    case "$mode" in patch|existing) ftplocaldir= ;; interactive) iocset_release= ;; esac
+    case "$mode" in patch|existing|custom-kernel-*) ftplocaldir= ;; interactive) iocset_release= ;; esac
     status=0; want=0
     case "$mode" in create) want=42 ;; download) want=43 ;; extract) want=44 ;;
-        patch|existing) want=45 ;; baseline) want=46 ;; cleanup) want=47 ;;
+        patch|existing|custom-kernel-fail) want=45 ;; baseline) want=46 ;; cleanup) want=47 ;;
         download-mount|unmounted|files-glob) want=1 ;; interrupted) want=143 ;; esac
     ( cd "$state"; printf '15.1-RELEASE\n' | __fetch_release ) \
         > "$state/result.log" 2>&1 || status=$?
@@ -108,6 +129,8 @@ for mode in create download extract patch baseline cleanup existing interactive 
         echo "FAIL: fetch $mode lost original resolver link"; failed=1
     elif [ "$mode" != cleanup ] && [ -f "$state/mounted" ]; then
         echo "FAIL: fetch $mode leaked its devfs mount"; failed=1
+    elif [ -e "$root/boot/customkernel" ] || [ -e "$root/boot/kernel/MYKERNEL" ]; then
+        echo "FAIL: fetch $mode leaked temporary custom kernel directory"; failed=1
     else echo "PASS: fetch $mode preserves failure status, data and resolver"; fi
 done
 exit "$failed"

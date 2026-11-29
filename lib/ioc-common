@@ -610,6 +610,57 @@ __valid_release_name () {
     esac
 }
 
+# Ensure freebsd-update can validate its host-derived KERNELDIR inside chroot
+# when kern.bootfile is not /boot/kernel/kernel (custom kernel dir or filename).
+__freebsd_update_chroot () (
+    _fbu_root="$1"; _fbu_release="$2"; shift 2
+    _fbu_bootfile=$(sysctl -n kern.bootfile 2>/dev/null) || _fbu_bootfile=''
+    _fbu_kerneldir="${_fbu_bootfile%/kernel}"
+    _fbu_target=''; _fbu_stop=''
+    case "${_fbu_kerneldir}" in
+        ''|/|*/..|*/../*|*//*|*'
+'*) _fbu_kerneldir='' ;;
+        /*) ;;
+        *) _fbu_kerneldir='' ;;
+    esac
+    __fbu_cleanup () {
+        _fbu_status="$1"
+        trap - EXIT
+        if [ -n "${_fbu_target}" ]; then
+            _fbu_cur="${_fbu_target}"
+            while [ "${_fbu_cur}" != "${_fbu_stop}" ] &&
+                [ "${_fbu_cur}" != "${_fbu_root}" ] &&
+                [ -n "${_fbu_cur}" ]; do
+                if [ -d "${_fbu_cur}" ]; then
+                    rmdir "${_fbu_cur}" 2>/dev/null || break
+                fi
+                _fbu_cur="${_fbu_cur%/*}"
+            done
+        fi
+        exit "${_fbu_status}"
+    }
+    if [ -n "${_fbu_kerneldir}" ] &&
+        [ ! -e "${_fbu_root}${_fbu_kerneldir}" ] &&
+        [ ! -L "${_fbu_root}${_fbu_kerneldir}" ]; then
+        _fbu_probe="${_fbu_kerneldir}"
+        while [ -n "${_fbu_probe}" ] && [ "${_fbu_probe}" != / ]; do
+            if [ -d "${_fbu_root}${_fbu_probe}" ]; then
+                _fbu_stop="${_fbu_root}${_fbu_probe}"
+                break
+            fi
+            _fbu_probe="${_fbu_probe%/*}"
+        done
+        [ -n "${_fbu_stop}" ] || _fbu_stop="${_fbu_root}"
+        _fbu_target="${_fbu_root}${_fbu_kerneldir}"
+        trap '__fbu_cleanup $?' EXIT
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        mkdir -p "${_fbu_target}" || exit $?
+    fi
+    chroot "${_fbu_root}" env "UNAME_r=${_fbu_release}" PAGER=/bin/cat "$@"
+)
+
 # Fetch release and prepare base ZFS filesystems-----------
 __fetch_release () (
     set -f
@@ -777,7 +828,7 @@ EOF
     mount -t devfs devfs "${_fr_root}/dev" || exit $?
     case "${_fr_release}" in *-RELEASE*)
         if [ -z "${ftplocaldir}" ] && [ -f "${_fr_root}/etc/freebsd-update.conf" ]; then
-            chroot "${_fr_root}" env "UNAME_r=${_fr_release}" PAGER=/bin/cat \
+            __freebsd_update_chroot "${_fr_root}" "${_fr_release}" \
                 freebsd-update --not-running-from-cron fetch install || exit $?
         fi ;;
     esac

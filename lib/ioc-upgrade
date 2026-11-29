@@ -60,23 +60,22 @@ __update () {
                                     ${iocroot}/releases/${_jail_release}/root/usr/sbin/freebsd-update \
                                     > ${iocroot}/releases/${_jail_release}/root/tmp/freebsd-update
                                 chmod +x ${iocroot}/releases/${_jail_release}/root/tmp/freebsd-update
-                                chroot ${iocroot}/releases/${_jail_release}/root \
-                                    env UNAME_r="${_jail_release}" \
-                                    env PAGER="/bin/cat" \
-                                    /tmp/freebsd-update fetch
+                                __freebsd_update_chroot \
+                                    "${iocroot}/releases/${_jail_release}/root" \
+                                    "${_jail_release}" /tmp/freebsd-update fetch
                                 rm ${iocroot}/releases/${_jail_release}/root/tmp/freebsd-update
                                 ;;
                             *)
-                                chroot ${iocroot}/releases/${_jail_release}/root \
-                                    env UNAME_r="${_jail_release}" \
-                                    env PAGER="/bin/cat" \
+                                __freebsd_update_chroot \
+                                    "${iocroot}/releases/${_jail_release}/root" \
+                                    "${_jail_release}" \
                                     freebsd-update --not-running-from-cron fetch
                                 ;;
                             esac
 
-                        chroot ${iocroot}/releases/${_jail_release}/root \
-                            env UNAME_r="${_jail_release}" env PAGER="/bin/cat" \
-                            freebsd-update install
+                        __freebsd_update_chroot \
+                            "${iocroot}/releases/${_jail_release}/root" \
+                            "${_jail_release}" freebsd-update install
                         umount ${iocroot}/releases/${_jail_release}/root/dev
 
                         if [ "${_resolv}" = "1" ] ; then
@@ -121,23 +120,19 @@ __update () {
                                     ${_mountpoint}/root/usr/sbin/freebsd-update \
                                     > ${_mountpoint}/root/tmp/freebsd-update
                                 chmod +x ${_mountpoint}/root/tmp/freebsd-update
-                                chroot ${_mountpoint}/root \
-                                    env UNAME_r="${_jail_release}" \
-                                    env PAGER="/bin/cat" \
-                                    /tmp/freebsd-update fetch
+                                __freebsd_update_chroot "${_mountpoint}/root" \
+                                    "${_jail_release}" /tmp/freebsd-update fetch
                                 rm ${_mountpoint}/root/tmp/freebsd-update
                                 ;;
                             *)
-                                chroot ${_mountpoint}/root \
-                                    env UNAME_r="${_jail_release}" \
-                                    env PAGER="/bin/cat" \
+                                __freebsd_update_chroot "${_mountpoint}/root" \
+                                    "${_jail_release}" \
                                     freebsd-update --not-running-from-cron fetch
                                 ;;
                             esac
 
-                        chroot ${_mountpoint}/root \
-                            env UNAME_r="${_jail_release}" env PAGER="/bin/cat" \
-                            freebsd-update install
+                        __freebsd_update_chroot "${_mountpoint}/root" \
+                            "${_jail_release}" freebsd-update install
                         umount ${_mountpoint}/root/dev
 
                         if [ "${_resolv}" == "1" ] ; then
@@ -331,14 +326,12 @@ EOF
             fi
             mount -t devfs devfs \
                 ${_mountpoint}/root/dev
-            chroot ${_mountpoint}/root \
-                env UNAME_r="${_oldrelease}" env PAGER="/bin/cat" \
-                freebsd-update -r ${_release} upgrade
+            __freebsd_update_chroot "${_mountpoint}/root" "${_oldrelease}" \
+                freebsd-update -r "${_release}" upgrade
             if [ $? -eq 0 ] ; then
                 while [ $? -eq 0 ] ; do
-                    chroot ${_mountpoint}/root \
-                        env UNAME_r="${_oldrelease}" env PAGER="/bin/cat" \
-                        freebsd-update -r ${_release} install
+                    __freebsd_update_chroot "${_mountpoint}/root" "${_oldrelease}" \
+                        freebsd-update -r "${_release}" install
                 done
                 if [ "${_resolv}" == "1" ] ; then
                     rm -f ${_mountpoint}/root/etc/resolv.conf

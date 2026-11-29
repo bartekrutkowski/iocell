@@ -26,6 +26,7 @@ sh tests/clean-template-safety.sh
 sh tests/clean-jails.sh
 sh tests/bootstrap-root.sh
 sh tests/fetch-failures.sh
+sh tests/custom-kernel.sh
 sh tests/export-failures.sh
 sh tests/clean-dispatch.sh
 sh tests/dependent-clones.sh
