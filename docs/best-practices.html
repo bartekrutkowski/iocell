@@ -280,8 +280,8 @@ testing changes.</p>
 <section id="resource-limits-and-templates">
 <h2>Resource limits and templates<a class="headerlink" href="#resource-limits-and-templates" title="Link to this heading">¶</a></h2>
 <p>Enable RACCT at boot before using RCTL limits. Begin with observation/logging
-and enforce limits only after measuring the workload. Empty limit queries and
-<code class="docutils literal notranslate"><span class="pre">uncap</span></code> have known exit-status quirks; inspect actual kernel rules.</p>
+and enforce limits only after measuring the workload. Empty <code class="docutils literal notranslate"><span class="pre">limits</span></code> queries
+and <code class="docutils literal notranslate"><span class="pre">uncap</span></code> return zero; inspect actual kernel rules to verify enforcement.</p>
 <p>Templates are useful for repeatable deployment. Stop a template and convert it
 back with <code class="docutils literal notranslate"><span class="pre">istemplate=no</span></code> for normal start/console maintenance; see
 <a class="reference internal" href="templates.html"><span class="doc">How to create and use templates</span></a>.</p>

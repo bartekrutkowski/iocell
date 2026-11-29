@@ -315,10 +315,13 @@ for basejails and non basejails.</p>
 <p>Should return type “basejail”.</p>
 <p>Fetch the target release, stop the jail, and run:</p>
 <p><code class="docutils literal notranslate"><span class="pre">iocell</span> <span class="pre">upgrade</span> <span class="pre">UUID|TAG</span> <span class="pre">release=15.1-RELEASE</span></code></p>
-<p>This selects the new shared base and merges <code class="docutils literal notranslate"><span class="pre">/etc</span></code> using etcupdate. Inspect
-merge output and test the jail before returning it to service. There is no
-application-level zero-downtime guarantee. Independent full-userland upgrades
-may require interactive confirmations and several installation passes.</p>
+<p>This selects the new shared base and merges <code class="docutils literal notranslate"><span class="pre">/etc</span></code> using etcupdate. Older
+basejails missing <code class="docutils literal notranslate"><span class="pre">/var/db/etcupdate/current</span></code> automatically seed their
+baseline from the prior release’s <code class="docutils literal notranslate"><span class="pre">etcupdate</span></code> archive after snapshotting when
+that archive is available. Inspect merge output and test the jail before
+returning it to service. There is no application-level zero-downtime guarantee.
+Independent full-userland upgrades may require interactive confirmations and
+several installation passes.</p>
 <p>Setting <code class="docutils literal notranslate"><span class="pre">release=15.1-RELEASE</span></code> alone changes the selected base on the next
 start, but does not merge <code class="docutils literal notranslate"><span class="pre">/etc</span></code>. It is not equivalent to completing an
 upgrade.</p>
