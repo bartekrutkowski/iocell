@@ -170,8 +170,8 @@ __start_jail () {
 
             if [ "${_start_status}" -ne 0 ] ; then
                 echo "         FAILED" >&2
-                __cleanup_start_mounts "${_jail_type}" "${_fulluuid}" \
-                    "${_dataset}" "${_tag}"
+                __cleanup_started_jail "${_jail_type}" "${_fulluuid}" \
+                    "${_dataset}" "${_tag}" "${_jail_path}"
                 return "${_start_status}"
             else
                 echo "         OK"
@@ -203,14 +203,8 @@ __start_jail () {
     __rctl_limits "${_fulluuid}" "${_dataset}" || {
         _start_status=$?
         __error "cannot apply resource limits: ${_fulluuid}"
-        if jail -r "ioc-${_fulluuid}"; then
-            umount "${_jail_path}/root/dev/fd" >/dev/null 2>&1 || :
-            umount "${_jail_path}/root/dev" >/dev/null 2>&1 || :
-            __cleanup_start_mounts "${_jail_type}" "${_fulluuid}" \
-                "${_dataset}" "${_tag}"
-        else
-            __error "jail may still be running; mounts retained: ${_fulluuid}"
-        fi
+        __cleanup_started_jail "${_jail_type}" "${_fulluuid}" \
+            "${_dataset}" "${_tag}" "${_jail_path}"
         return "${_start_status}"
     }
 
@@ -221,8 +215,8 @@ __start_jail () {
         cpuset -l "${_cpuset}" -j "${jid}" || _start_status=$?
         if [ "${_start_status}" -ne 0 ] ; then
             echo "    FAILED" >&2
-            __cleanup_start_mounts "${_jail_type}" "${_fulluuid}" \
-                "${_dataset}" "${_tag}"
+            __cleanup_started_jail "${_jail_type}" "${_fulluuid}" \
+                "${_dataset}" "${_tag}" "${_jail_path}"
             return "${_start_status}"
         else
             echo "    OK"
@@ -247,14 +241,25 @@ __start_jail () {
 
     if [ "${_start_status}" -ne 0 ] ; then
         echo "        FAILED" >&2
-        __cleanup_start_mounts "${_jail_type}" "${_fulluuid}" \
-            "${_dataset}" "${_tag}"
+        __cleanup_started_jail "${_jail_type}" "${_fulluuid}" \
+            "${_dataset}" "${_tag}" "${_jail_path}"
         return "${_start_status}"
     else
         echo "        OK"
     fi
 
     __set_jail_prop last_started=$(date "+%F_%T") "${_fulluuid}" "${_dataset}" &
+}
+
+# Remove an already-created kernel jail before unmounting its base directories.
+__cleanup_started_jail () {
+    if jail -r "ioc-$2"; then
+        umount "$5/root/dev/fd" >/dev/null 2>&1 || :
+        umount "$5/root/dev" >/dev/null 2>&1 || :
+        __cleanup_start_mounts "$1" "$2" "$3" "$4"
+    else
+        __error "jail may still be running; mounts retained: $2"
+    fi
 }
 
 # Use captured identity/type; cleanup must not replace the startup error.

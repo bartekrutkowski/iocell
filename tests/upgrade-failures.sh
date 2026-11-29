@@ -80,8 +80,13 @@ zfs () {
 chroot () {
     echo "$*" >> "$state/chroot.trace"
     case "$*" in
+        *'etcupdate extract -t /etcupdate/etcupdate-14.5-RELEASE.tbz')
+            [ -f "$state/dev-mounted" ] || return 97
+            [ "$fault" != bootstrap-fail ] || return 54
+            mkdir -p "$mp/root/var/db/etcupdate/current" ;;
         *'etcupdate -F')
             [ -f "$state/dev-mounted" ] || return 97
+            [ "$fault" != bootstrap ] || [ -d "$mp/root/var/db/etcupdate/current" ] || return 96
             echo merged > "$mp/root/etc/canary"
             case "$fault" in build|backout) return 42 ;; esac ;;
         *'etcupdate resolve') [ "$fault" != resolve ] || return 43 ;;
@@ -95,9 +100,14 @@ chroot () {
     return 0
 }
 failed=0
-for fault in build resolve mount snapshot setter layout backup backout cleanup old-cleanup running existing template enumerate unresolved metadata queue aliases warnings success; do
+for fault in build resolve mount snapshot setter layout backup backout cleanup old-cleanup running existing template enumerate unresolved metadata queue aliases warnings bootstrap bootstrap-fail success; do
     state="$workdir/$fault"; iocroot="$state/iocell"; mp="$iocroot/jails/$id"
     mkdir -p "$mp/root/etc" "$mp/root/dev" "$iocroot/releases/15.1-RELEASE"
+    case "$fault" in
+        bootstrap|bootstrap-fail)
+            mkdir -p "$iocroot/releases/14.5-RELEASE/root/etcupdate"
+            : > "$iocroot/releases/14.5-RELEASE/root/etcupdate/etcupdate-14.5-RELEASE.tbz" ;;
+    esac
     echo release=14.5-RELEASE > "$mp/config"
     echo original > "$mp/root/etc/canary"
     echo original-aliases > "$mp/root/etc/aliases.db"
@@ -108,6 +118,7 @@ for fault in build resolve mount snapshot setter layout backup backout cleanup o
         snapshot) want=45 ;; setter) want=46 ;; layout) want=47 ;; backup) want=48 ;;
         cleanup|old-cleanup) want=50 ;; running|existing|template|unresolved) want=1 ;;
         enumerate) want=41 ;; metadata) want=40 ;; queue) want=51 ;; aliases) want=52 ;;
+        bootstrap-fail) want=54 ;;
     esac
     [ "$fault" != existing ] || { mkdir "$mp/etc.old"; echo saved > "$mp/etc.old/saved"; }
     status=0

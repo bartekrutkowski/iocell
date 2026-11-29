@@ -409,7 +409,8 @@ __migrate_basejail () (
 
 __check_basejail () {
     local _fulluuid _dataset _jail_release _old_base_check _jailed_dataset \
-          _jailed_dataset_check _hack88 _shortuuid _template
+          _jailed_dataset_check _hack88 _shortuuid _template \
+          _built_etcupdate _mountuuid
 
     _fulluuid="$1"
     _dataset="$2"
@@ -446,25 +447,33 @@ __check_basejail () {
             __mount_template "${_fulluuid}" "${_template}"
         fi
     else
+        _built_etcupdate=0
         # Make sure the etcupdate we need for upgrades exists
         if [ ! -e "${iocroot}/releases/${_jail_release}/root/etcupdate" ] ; then
             mount -t devfs devfs "${iocroot}/releases/${_jail_release}/root/dev"
             mkdir "${iocroot}/releases/${_jail_release}/root/etcupdate"
             chroot "${iocroot}/releases/${_jail_release}/root" \
                 etcupdate build "/etcupdate/etcupdate-${_jail_release}.tbz"
-            # Extract the etcupdate since it did not exist
-            mount -t devfs devfs "${iocroot}/jails/${_fulluuid}/root/dev"
-            chroot "${iocroot}/jails/${_fulluuid}/root" etcupdate \
-                extract -t "/etcupdate/etcupdate-${_jail_release}.tbz"
             umount "${iocroot}/releases/${_jail_release}/root/dev"
-            umount "${iocroot}/jails/${_fulluuid}/root/dev"
+            _built_etcupdate=1
         fi
 
         # Look for hack88, if it exists, pass the short uuid
         if [ "${_hack88}" = "1" ] ; then
             __mount_basejail "${_shortuuid}" "${_jail_release}"
+            _mountuuid="${_shortuuid}"
         else
             __mount_basejail "${_fulluuid}" "${_jail_release}"
+            _mountuuid="${_fulluuid}"
+        fi
+
+        if [ "${_built_etcupdate}" = "1" ] ; then
+            # Extract the etcupdate after basejail directories are mounted
+            mount -t devfs devfs "${iocroot}/jails/${_mountuuid}/root/dev"
+            mkdir -p "${iocroot}/jails/${_mountuuid}/root/var/db/etcupdate"
+            chroot "${iocroot}/jails/${_mountuuid}/root" etcupdate \
+                extract -t "/etcupdate/etcupdate-${_jail_release}.tbz"
+            umount "${iocroot}/jails/${_mountuuid}/root/dev"
         fi
     fi
 }

@@ -42,7 +42,13 @@ record () { [ ! -f "$state/failed" ] || echo "$*" >> "$trace"; }
 __set_jail_prop () { record config-write; }
 __rctl_limits () { record limits; return 99; }
 __resolv_conf () { record resolver; }
-jail () { record kernel-start; }
+jail () {
+    if [ "$1" = -r ]; then
+        [ "$2" = "ioc-$fixture_uuid" ] || record bad-kernel-remove
+        return 0
+    fi
+    record kernel-start
+}
 jexec () { record jail-command; }
 ifconfig () { record interface-change; }
 mount () { record mount; }
